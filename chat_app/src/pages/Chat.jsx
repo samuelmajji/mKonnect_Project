@@ -11,6 +11,9 @@ import {
   getDailyOrderCount,
   getLowPerformingItems,
   getTopRevenueItems,
+  getTopCustomers,
+  getTopEmployees,
+  getMostProfitableProducts,
 } from "../utils/helperfunctions.js";
 import { Send } from "lucide-react";
 import { fetchSales } from "../api/fetchSales";
@@ -23,256 +26,217 @@ export default function SalesAnalytics() {
   const [messages, setMessages] = useState([
     {
       type: "bot",
-      text: "Hello! I'm your sales analytics assistant. Ask me about your sales data, revenue, trends, or best-selling items.",
+      text: "Hello! I'm your sales analytics assistant. Ask me about your sales data, revenue, top products, or customer insights.",
       timestamp: new Date().toLocaleTimeString(),
     },
   ]);
   const [input, setInput] = useState("");
   const [salesData, setSalesData] = useState([]);
-
-  // For debugging / dev: LLM raw responses
   const [llmResponse, setLlmResponse] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Helper registry — map names to functions and give a short signature/description
+  // 🧠 Helper function registry
   const helperRegistry = {
     getBestSellingItems: {
       fn: getBestSellingItems,
-      signature: "getBestSellingItems(data, startDate, endDate) -> [{item, count}]",
-      description: "Top items sold in a date range.",
+      signature:
+        "getBestSellingItems(data, startDate, endDate) -> [{item, count}]",
+      description: "Top-selling items within a given date range.",
     },
     getSalesTrend: {
       fn: getSalesTrend,
       signature: "getSalesTrend(data, days = 7) -> [{date, total}]",
-      description: "Daily revenue totals for the last N days.",
+      description: "Shows revenue trend for the past N days.",
     },
     getDailyRevenue: {
       fn: getDailyRevenue,
       signature: "getDailyRevenue(data, date) -> {date, revenue}",
-      description: "Total revenue for a specific date.",
+      description: "Total revenue on a specific day.",
     },
     getAverageOrderValue: {
       fn: getAverageOrderValue,
-      signature: "getAverageOrderValue(data, month, year) -> {month, year, avgOrderValue}",
+      signature:
+        "getAverageOrderValue(data, month, year) -> {month, year, avgOrderValue}",
       description: "Average order value for a month.",
     },
     getTotalRevenue: {
       fn: getTotalRevenue,
-      signature: "getTotalRevenue(data, startDate, endDate) -> {startDate, endDate, totalRevenue}",
-      description: "Total revenue for a date range.",
+      signature:
+        "getTotalRevenue(data, startDate, endDate) -> {startDate, endDate, totalRevenue}",
+      description: "Total revenue between two dates.",
     },
     getTopRevenueDays: {
       fn: getTopRevenueDays,
       signature: "getTopRevenueDays(data, topN = 3) -> [{date, total}]",
-      description: "Days with highest total revenue.",
+      description: "Days with highest overall sales.",
     },
     getMonthlyRevenue: {
       fn: getMonthlyRevenue,
       signature: "getMonthlyRevenue(data, year) -> [{month, revenue}]",
-      description: "Revenue per month for given year.",
+      description: "Month-wise revenue summary for a given year.",
     },
     getDailyOrderCount: {
       fn: getDailyOrderCount,
       signature: "getDailyOrderCount(data, days = 7) -> [{date, count}]",
-      description: "Number of orders per day for last N days.",
+      description: "Number of orders per day for recent N days.",
     },
     getLowPerformingItems: {
       fn: getLowPerformingItems,
-      signature: "getLowPerformingItems(data, startDate, endDate, threshold = 1) -> [{item, count}]",
-      description: "Items with counts <= threshold in date range.",
+      signature:
+        "getLowPerformingItems(data, startDate, endDate, threshold = 1) -> [{item, count}]",
+      description: "Items with very few or no sales in a given period.",
     },
     getTopRevenueItems: {
       fn: getTopRevenueItems,
-      signature: "getTopRevenueItems(data) -> [{item, revenue}]",
-      description: "Items contributing most revenue (approx).",
+      signature: "getTopRevenueItems(data, topN = 5) -> [{item, revenue}]",
+      description: "Products generating the highest total revenue.",
+    },
+    getTopCustomers: {
+      fn: getTopCustomers,
+      signature:
+        "getTopCustomers(data, topN = 5) -> [{customerId, totalSpent}]",
+      description: "Customers who spent the most money.",
+    },
+    getTopEmployees: {
+      fn: getTopEmployees,
+      signature:
+        "getTopEmployees(data, topN = 5) -> [{employeeId, totalSales}]",
+      description: "Employees with the highest total sales.",
+    },
+    getMostProfitableProducts: {
+      fn: getMostProfitableProducts,
+      signature:
+        "getMostProfitableProducts(data, topN = 5) -> [{item, profit}]",
+      description: "Products generating the most profit.",
     },
   };
 
-  // Build a concise functions description string to send to LLM
   const functionsDescription = Object.entries(helperRegistry)
     .map(([name, info]) => `- ${name}: ${info.signature} — ${info.description}`)
     .join("\n");
 
-  // convert messages to a textual conversation for prompt context
   const buildConversationText = (msgs) =>
     msgs
-      .map((m) => (m.type === "user" ? `User: ${m.text}` : `Assistant: ${m.text}`))
+      .map((m) =>
+        m.type === "user" ? `User: ${m.text}` : `Assistant: ${m.text}`
+      )
       .join("\n");
 
-  // main handler invoked when user sends input
   const handleSend = async () => {
     if (!input.trim() || loading) return;
-
-    // 1) Add user message to UI immediately
     const userMessage = {
       type: "user",
       text: input,
       timestamp: new Date().toLocaleTimeString(),
     };
     setMessages((prev) => [...prev, userMessage]);
-    const currentMessages = [...messages, userMessage]; // snapshot for prompt building
+    const currentMessages = [...messages, userMessage];
     setInput("");
-
     setLoading(true);
-
     try {
-      // ---------------------------
-      // STEP A — Router prompt to LLM: ask LLM to choose which helper to call and with what args
-      // ---------------------------
-
+      // 🧩 Step 1: Ask LLM which helper function to use
       const routerPrompt = [
-        `You are a function-router for a sales analytics assistant.`,
-        `Available helper functions (name, signature, description):`,
+        `You are a router for a sales analytics assistant.`,
+        `Here are the available functions:`,
         functionsDescription,
         ``,
         `Conversation history:`,
-        buildConversationText(currentMessages.slice(-8)), // last 8 turns for context
+        buildConversationText(currentMessages.slice(-8)),
         ``,
         `User's latest question: "${userMessage.text}"`,
         ``,
-        `Your task: decide which single helper function should be used to compute the correct answer.`,
-        `Reply ONLY with a valid JSON object (no extra text) in this exact schema:`,
-        `{"function":"<functionName>","args":{ <argName>: <value>, ... }}`,
-        ``,
-        `Rules:`,
-        `- functionName must be one of the helper names listed above.`,
-        `- args must be valid and minimal (dates as "YYYY-MM-DD", months as numbers, days as integers).`,
-        `- If you cannot map the question to a function, return {"function":null,"args":{}}.`,
+        `Reply with ONLY a JSON object in this exact schema:`,
+        `{"function":"<functionName>","args":{<argName>:<value>}}`,
+        `If you can't map the question to a function, respond {"function":null,"args":{}}.`,
         ``,
         `Examples:`,
-        `User: "What were our best-selling items yesterday?"`,
-        `Router answer: {"function":"getBestSellingItems","args":{"startDate":"2025-11-08","endDate":"2025-11-08"}}`,
-        ``,
-        `Return the JSON now.`
+        `User: "Show me top customers this month"`,
+        `Answer: {"function":"getTopCustomers","args":{"topN":5}}`,
+        `User: "Which items made the most revenue last week?"`,
+        `Answer: {"function":"getTopRevenueItems","args":{}}`,
       ].join("\n");
-
-      // Send router prompt
       const routerRaw = await queryLLM(routerPrompt);
       setLlmResponse((prev) => ({ ...prev, routerRaw }));
-      console.log("Router raw response:", routerRaw);
-
-      // Try to extract JSON from routerRaw
+      console.log("Router response:", routerRaw);
+      // 🧩 Step 2: Parse JSON safely
       let routerJson = null;
       try {
-        // some LLMs wrap JSON in text — try to locate first { ... }
         const firstBrace = routerRaw.indexOf("{");
         const lastBrace = routerRaw.lastIndexOf("}");
-        if (firstBrace !== -1 && lastBrace !== -1) {
-          const jsonText = routerRaw.slice(firstBrace, lastBrace + 1);
-          routerJson = JSON.parse(jsonText);
-        } else {
-          // fallback: try direct parse (if it's pure JSON)
-          routerJson = JSON.parse(routerRaw);
-        }
-      } catch (e) {
-        console.error("Failed to parse router JSON:", e, "raw:", routerRaw);
+        if (firstBrace !== -1 && lastBrace !== -1)
+          routerJson = JSON.parse(routerRaw.slice(firstBrace, lastBrace + 1));
+        else routerJson = JSON.parse(routerRaw);
+      } catch (err) {
+        console.error("Failed to parse router JSON:", err);
       }
-
-      // If routerJson indicates no function, ask LLM directly for final reply without helpers
       if (!routerJson || !routerJson.function) {
-        // Ask LLM to answer directly using only conversation context
-        const fallbackPrompt = [
-          `You are a helpful sales analytics assistant. The user asked: "${userMessage.text}".`,
-          `You don't have permission to run backend analytics for this question or no suitable helper was chosen.`,
-          `Based on the conversation history:`,
-          buildConversationText(currentMessages.slice(-8)),
-          ``,
-          `Answer the user's question to the best of your ability, but be explicit and say you could provide exact numbers if given access to the sales data.`,
-        ].join("\n");
-
-        const fallbackReply = await queryLLM(fallbackPrompt);
-        // append bot message
-        const botMessage = { type: "bot", text: fallbackReply, timestamp: new Date().toLocaleTimeString() };
-        setMessages((prev) => [...prev, botMessage]);
-        setLoading(false);
-        return;
-      }
-
-      // ---------------------------
-      // STEP A result: call helper locally
-      // ---------------------------
-      const { function: fnName, args } = routerJson;
-      console.log("Router chose:", fnName, args);
-
-      const helperEntry = helperRegistry[fnName];
-      if (!helperEntry) {
         const botMessage = {
           type: "bot",
-          text: `Sorry — I couldn't find the helper function "${fnName}".`,
+          text: "I couldn’t match that question to a specific analytic function. Could you rephrase?",
           timestamp: new Date().toLocaleTimeString(),
         };
         setMessages((prev) => [...prev, botMessage]);
         setLoading(false);
         return;
       }
-
-      // prepare arguments in a safe manner
+      const { function: fnName, args } = routerJson;
+      console.log("Router chose:", fnName, args);
+      const helperEntry = helperRegistry[fnName];
+      if (!helperEntry) {
+        const botMessage = {
+          type: "bot",
+          text: `Sorry — I couldn’t find the helper function "${fnName}".`,
+          timestamp: new Date().toLocaleTimeString(),
+        };
+        setMessages((prev) => [...prev, botMessage]);
+        setLoading(false);
+        return;
+      }
+      // 🧩 Step 3: Execute the chosen helper
       let helperOutput;
       try {
-        // call functions based on name and args — keep flexible mapping for common arg names
-        switch (fnName) {
-          case "getBestSellingItems":
-            helperOutput = helperEntry.fn(salesData, args.startDate, args.endDate);
-            break;
-          case "getSalesTrend":
-            helperOutput = helperEntry.fn(salesData, args.days ?? 7);
-            break;
-          case "getDailyRevenue":
-            helperOutput = helperEntry.fn(salesData, args.date);
-            break;
-          case "getAverageOrderValue":
-            helperOutput = helperEntry.fn(salesData, args.month, args.year);
-            break;
-          case "getTotalRevenue":
-            helperOutput = helperEntry.fn(salesData, args.startDate, args.endDate);
-            break;
-          case "getTopRevenueDays":
-            helperOutput = helperEntry.fn(salesData, args.topN ?? 3);
-            break;
-          case "getMonthlyRevenue":
-            helperOutput = helperEntry.fn(salesData, args.year);
-            break;
-          case "getDailyOrderCount":
-            helperOutput = helperEntry.fn(salesData, args.days ?? 7);
-            break;
-          case "getLowPerformingItems":
-            helperOutput = helperEntry.fn(salesData, args.startDate, args.endDate, args.threshold ?? 1);
-            break;
-          case "getTopRevenueItems":
-            helperOutput = helperEntry.fn(salesData);
-            break;
-          default:
-            helperOutput = { error: "Unhandled function" };
-        }
+        helperOutput = helperEntry.fn(salesData, ...Object.values(args || {}));
       } catch (err) {
         console.error("Error calling helper:", err);
         helperOutput = { error: "Helper execution failed" };
       }
-
       console.log("Helper output:", helperOutput);
-
-      // ---------------------------
-      // STEP B — send helper output and conversation to LLM to generate final user-friendly response
-      // ---------------------------
+      // 🧩 Step 4: Ask LLM to format the final response
       const finalPrompt = [
-        `You are a helpful sales analytics assistant that receives precise analytics results from internal helper functions.`,
+        `You are a clear, friendly, and professional sales analytics assistant.`,
+        `Your goal is to summarize the helper output as a short, well-structured report.`,
+        ``,
+        `=== Context ===`,
         `Conversation history:`,
         buildConversationText(currentMessages.slice(-8)),
         ``,
         `User asked: "${userMessage.text}"`,
+        `Helper used: ${fnName}`,
+        `Arguments: ${JSON.stringify(args, null, 2)}`,
         ``,
-        `You requested the helper: ${fnName} with args ${JSON.stringify(args)}.`,
-        `Here is the helper output (raw JSON):`,
+        `=== Helper Output ===`,
         JSON.stringify(helperOutput, null, 2),
         ``,
-        `Write a concise, friendly, human-readable answer for the user (2-4 sentences).`,
-        `Also include one short actionable insight if applicable.`,
-      ].join("\n");
+        `=== Output Formatting Rules ===`,
+        `1. Use a **title** summarizing the main insight (in bold).`,
+        `2. Present findings as **clear bullet points** (• or numbered).`,
+        `3. Include concise metrics with labels — e.g., “• Total revenue: $12,340”.`,
+        `4. End with a short section called "💡 Insight" — 1 actionable takeaway or suggestion.`,
+        `5. Avoid long paragraphs or explanations.`,
+        ``,
+        `Example Format:
+  **Top-Selling Products (Past Week)**
+  • Product A – 120 units sold
+  • Product B – 95 units sold
+  • Product C – 80 units sold
 
+  💡 Insight: Restock Product A soon — demand is consistently high.`,
+        ``,
+        `Now, generate the final answer following this structure exactly.`,
+      ].join("\n");
       const finalRaw = await queryLLM(finalPrompt);
       setLlmResponse((prev) => ({ ...prev, finalRaw }));
       console.log("Final LLM raw:", finalRaw);
-
       const botMessage = {
         type: "bot",
         text: finalRaw,
@@ -280,34 +244,48 @@ export default function SalesAnalytics() {
       };
       setMessages((prev) => [...prev, botMessage]);
     } catch (err) {
-      console.error("Error in multi-step flow:", err);
-      const errMsg = { type: "bot", text: "Sorry — something went wrong when processing your request.", timestamp: new Date().toLocaleTimeString() };
+      console.error("Error in flow:", err);
+      const errMsg = {
+        type: "bot",
+        text: "Sorry — something went wrong while processing your request.",
+        timestamp: new Date().toLocaleTimeString(),
+      };
       setMessages((prev) => [...prev, errMsg]);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleQuickQuestion = (question) => {
-    setInput(question);
-  };
+  const handleQuickQuestion = (question) => setInput(question);
 
+  // 🧩 Load & preprocess sales data
   useEffect(() => {
     async function loadSales() {
       try {
         const data = await fetchSales();
-        const simplified = data.orders
-          .filter((order) => order.state === "locked")
-          .map((order) => ({
-            orderId: order.orderId,
-            date: order.createdTime?.slice(0, 10),
-            total: order.total ? order.total / 100 : 0,
-            items: order.lineItems?.map((li) => li.name) || [],
-            state: order.state,
-          }));
-        setSalesData(simplified);
-      } catch (error) {
-        console.error("Error fetching sales:", error);
+        const simplified =
+          data.orders
+            .filter((o) => o.state === "locked")
+            .map((o) => ({
+              orderId: o.orderId,
+              date: o.createdTime?.slice(0, 10),
+              total: o.total ? o.total / 100 : 0,
+              currency: o.currency || "USD",
+              employeeId: o.employeeId || "Unknown",
+              customerId: o.customerId || null,
+              items:
+                o.lineItems?.map((li) => ({
+                  name: li.name,
+                  price: li.price ? li.price / 100 : 0,
+                  quantity: li.quantity || 1, // ✅ Added quantity support (defaults to 1 if missing)
+                  itemCode: li.itemCode || null,
+                })) || [],
+              discountCount: o.discounts?.length || 0,
+              state: o.state,
+            })) || [];
+        setSalesData(simplified); // ✅ Fixed: simplified.slice -> simplified (slice() is redundant here)
+      } catch (err) {
+        console.error("Error fetching sales:", err);
       }
     }
     loadSales();
@@ -316,13 +294,10 @@ export default function SalesAnalytics() {
   return (
     <div className="container">
       <Header />
-
       <div className="main-content">
         <div className="chat-container">
           <Messages messages={messages} loading={loading} />
-
           <QuickQuestions handleQuickQuestion={handleQuickQuestion} />
-
           <div className="input-area">
             <div className="input-flex">
               <input
@@ -330,23 +305,27 @@ export default function SalesAnalytics() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                placeholder="Ask about sales, revenue, trends, or products..."
+                placeholder="Ask about sales, customers, or performance..."
                 className="input-field"
               />
-              <button onClick={handleSend} className="send-btn" disabled={loading}>
+              <button
+                onClick={handleSend}
+                className="send-btn"
+                disabled={loading}
+              >
                 <Send className="send-icon" />
                 {loading ? "Thinking..." : "Send"}
               </button>
             </div>
           </div>
-
-          {/* Debug: show raw LLM outputs */}
-          {llmResponse && (
+          {/* {llmResponse && (
             <div className="llm-response">
-              <h3>LLM Debug (router & final)</h3>
-              <pre style={{ maxHeight: 240, overflow: "auto" }}>{JSON.stringify(llmResponse, null, 2)}</pre>
+              <h3>🧩 LLM Debug (Router + Final)</h3>
+              <pre style={{ maxHeight: 240, overflow: "auto" }}>
+                {JSON.stringify(llmResponse, null, 2)}
+              </pre>
             </div>
-          )}
+          )} */}
         </div>
       </div>
     </div>

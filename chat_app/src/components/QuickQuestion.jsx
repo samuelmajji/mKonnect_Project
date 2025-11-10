@@ -5,10 +5,10 @@ import { BarChart3, TrendingUp, DollarSign, Users } from 'lucide-react';
 
 // Sample quick questions data (you can move this to a separate file or pass as props)
 const quickQuestions = [
-  { text: 'What were my total sales last month?', icon: DollarSign },
+  { text: 'Which items sold the least this week?”', icon: DollarSign },
   { text: 'Show me top 3 products by revenue', icon: BarChart3 },
   { text: 'How does this week compare to last week?', icon: TrendingUp },
-  { text: 'Who are my best customers?', icon: Users },
+  { text: 'How many orders did we get in the last 7 days?', icon: Users },
 ];
 
 const QuickQuestions = ({ handleQuickQuestion }) => {
