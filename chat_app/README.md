@@ -131,21 +131,44 @@ SalesConnect/
 
 ---
 
-## 🧠 Example Interaction
 
-**User:**  
-> “Show me the sales trend for last week.”
+🧠 Example Interaction
 
-**Assistant (under the hood):**
-1. LLM decides → use `getSalesTrend(salesData, 7)`
-2. Helper function runs locally → returns an array of totals.
-3. LLM rephrases results beautifully.
+User:
 
-**Response:**  
-> “Your sales increased steadily over the past week, peaking on Thursday with ₹4,500 in total revenue.  
-> It seems weekday performance is trending upward — consider boosting ad spend mid-week.”
+“Show me top 3 products by revenue?”
 
----
+Assistant (under the hood):
+	1.	LLM decides → use getTopProductsByRevenue(salesData, 3)
+	2.	Helper function runs locally → returns a sorted list of products with revenue totals.
+	3.	LLM rephrases results clearly.
+
+Response:
+
+Top 3 Products by Revenue
+• Custom Item: $670.80 revenue
+• Diesel: $300.42 revenue
+• Gas: $105.00 revenue
+
+💡 Insight: “Custom Item” is the clear revenue leader — investigate what’s driving its success to replicate or further optimize its performance.
+
+⸻
+
+User:
+
+“How many orders did we get in the last 7 days?”
+
+Assistant (under the hood):
+	1.	LLM decides → use getOrderCount(salesData, 7)
+	2.	Helper function runs locally → returns order count data (only found for November 10, 2025).
+	3.	LLM rephrases the response in a user-friendly way.
+
+Response:
+
+Order Count on November 10, 2025
+• Orders received: 489
+
+💡 Insight: The current dataset includes order data for only a single day. To calculate the full 7-day total, additional daily order counts or aggregate data would be needed.
 
 ## 🧰 Environment Variables
 
@@ -174,5 +197,32 @@ node server.js
 3️⃣ Run Frontend
 cd ..
 npm run dev
+
+
+
+
+**🧠 Design Decisions**
+
+1.	Modular Architecture
+The project follows a clean separation of concerns — the frontend (React) handles UI and analytics visualization, while the backend (Express) manages API communication with the Gemini AI model.
+2.	Hybrid Intelligence Approach
+Combined rule-based local analytics (using helper functions) with LLM-based reasoning for natural language understanding and response generation.
+3.	Client-Side Data Processing
+All numerical analytics (totals, trends, top items, etc.) are computed locally for faster performance and data privacy. Only summaries and queries are sent to the LLM.
+4.	Two-Step LLM Flow
+1️⃣ Router Step: LLM selects the correct helper function based on the user’s query.
+2️⃣ Response Step: LLM converts the function’s output into a clear, bullet-pointed explanation with an actionable insight.
+5.	Simplified Data Structure
+Each sales order is standardized into a minimal JSON format containing only essential fields like date, total, items, employee, and state for efficient computation.
+
+
+
+Current Issues
+	1.	Helper functions are not defined properly, leading to inconsistent or incorrect behavior.
+	2.	The LLM often struggles to identify the appropriate helper function for a given query and fails to provide the correct arguments required for execution.
+
+Improvements
+	1.	Enhance the prompts to guide the LLM more effectively and ensure accurate intent recognition.
+	2.	Redefine and structure the helper functions clearly, with well-specified inputs and outputs, to support better LLM decision-making and 
 
 

@@ -136,7 +136,11 @@ export default function SalesAnalytics() {
     try {
       // 🧩 Step 1: Ask LLM which helper function to use
       const routerPrompt = [
-        `You are a router for a sales analytics assistant.`,
+        `You are a router for a sales analytics assistant. Remember that todays date is ${new Date()
+          .toISOString()
+          .slice(0, 10)}.`,
+        `Based on the user's question and the conversation history, decide which helper function to call and with what arguments.`,
+        ``,
         `Here are the available functions:`,
         functionsDescription,
         ``,
@@ -169,10 +173,36 @@ export default function SalesAnalytics() {
       } catch (err) {
         console.error("Failed to parse router JSON:", err);
       }
+      // If router fails to find a helper function → fallback to direct LLM answer
       if (!routerJson || !routerJson.function) {
+        console.warn(
+          "⚠️ No matching helper function — falling back to direct LLM reply."
+        );
+
+        const fallbackPrompt = [
+          `You are a helpful and intelligent sales analytics assistant.`,
+          `The user asked: "${userMessage.text}".`,
+          `You don't have a specific analytics helper function for this query.`,
+          ``,
+          `You still have access to structured sales data (sample below):`,
+          JSON.stringify(salesData.slice(0, 5), null, 2),
+          ``,
+          `Write a clear, concise answer based on your understanding of the question.`,
+          `If the question is general or conceptual, give a helpful explanation.`,
+          `If the question requires data, describe what insights could be provided (without making up fake numbers).`,
+          ``,
+          `Format your response with:`,
+          `• Bold title summarizing the response`,
+          `• Bullet points for clarity`,
+          `• End with one short 💡 Insight`,
+        ].join("\n");
+
+        const fallbackReply = await queryLLM(fallbackPrompt);
+        console.log("Fallback LLM reply:", fallbackReply);
+
         const botMessage = {
           type: "bot",
-          text: "I couldn’t match that question to a specific analytic function. Could you rephrase?",
+          text: fallbackReply,
           timestamp: new Date().toLocaleTimeString(),
         };
         setMessages((prev) => [...prev, botMessage]);
@@ -183,6 +213,7 @@ export default function SalesAnalytics() {
       console.log("Router chose:", fnName, args);
       const helperEntry = helperRegistry[fnName];
       if (!helperEntry) {
+        helperEntry = undefined;
         const botMessage = {
           type: "bot",
           text: `Sorry — I couldn’t find the helper function "${fnName}".`,
