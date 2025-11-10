@@ -5,12 +5,13 @@ It allows users to **chat naturally** about their sales data — asking things l
 
 > 💬 "What were our best-selling items yesterday?"  
 > 💬 "Show me the sales trend for last week."  
-> 💬 "How much revenue did we make today?"  
+> 💬 "How much revenue did we make today?"
 
 Under the hood, SalesConnect automatically routes queries through a **multi-turn AI pipeline**:
-1. Detects intent →  
-2. Runs appropriate helper functions (like `getBestSellingItems`, `getSalesTrend`) on local data →  
-3. Sends computed results to an LLM →  
+
+1. Detects intent →
+2. Runs appropriate helper functions (like `getBestSellingItems`, `getSalesTrend`) on local data →
+3. Sends computed results to an LLM →
 4. Returns a natural, conversational insight to the user.
 
 ---
@@ -28,109 +29,108 @@ Under the hood, SalesConnect automatically routes queries through a **multi-turn
 ---
 
 ## 🧩 Architecture Overview
+
 ┌────────────────────────────────────────────────────────────┐
-│                        User Query                         │
+│ User Query │
 └────────────────────────────────────────────────────────────┘
 │
 ▼
 ┌──────────────────────────┐
-│   React Chat Interface   │
+│ React Chat Interface │
 └──────────────────────────┘
 │
 ▼
 ┌──────────────────────────┐
-│   Intent Detection (LLM) │
-│   → chooses helper fn    │
+│ Intent Detection (LLM) │
+│ → chooses helper fn │
 └──────────────────────────┘
 │
 ▼
 ┌──────────────────────────┐
-│  Local Helper Functions  │
+│ Local Helper Functions │
 │ (calculate trends, etc.) │
 └──────────────────────────┘
 │
 ▼
 ┌──────────────────────────┐
-│  LLM Summary Generation  │
-│   (friendly response)    │
+│ LLM Summary Generation │
+│ (friendly response) │
 └──────────────────────────┘
 │
 ▼
 ┌──────────────────────────┐
-│  Chat Response to User   │
+│ Chat Response to User │
 └──────────────────────────┘
 
 ---
 
 ## 🧠 Helper Functions (Core Analytics)
 
-| Function | Description |
-|-----------|--------------|
-| `getBestSellingItems` | Finds top-selling items for a given date range |
-| `getSalesTrend` | Calculates daily sales totals for past N days |
-| `getDailyRevenue` | Returns total revenue for a given date |
-| `getAverageOrderValue` | Calculates average order value for a month |
-| `getTotalRevenue` | Computes total revenue between two dates |
-| `getTopRevenueDays` | Lists highest revenue days |
-| `getLowPerformingItems` | Identifies slow-selling items |
-| `getMonthlyRevenue` | Returns revenue for each month in a year |
+| Function                | Description                                    |
+| ----------------------- | ---------------------------------------------- |
+| `getBestSellingItems`   | Finds top-selling items for a given date range |
+| `getSalesTrend`         | Calculates daily sales totals for past N days  |
+| `getDailyRevenue`       | Returns total revenue for a given date         |
+| `getAverageOrderValue`  | Calculates average order value for a month     |
+| `getTotalRevenue`       | Computes total revenue between two dates       |
+| `getTopRevenueDays`     | Lists highest revenue days                     |
+| `getLowPerformingItems` | Identifies slow-selling items                  |
+| `getMonthlyRevenue`     | Returns revenue for each month in a year       |
 
 All helper functions are defined in:
 src/utils/helperfunctions.js
-
 
 ---
 
 ## 🧩 Project Structure
 
 SalesConnect/
-│
 ├── server/
-│   ├── server.js                # Express backend to route API calls
-│   ├── .env                     # Environment variables (HF_TOKEN, PORT, etc.)
+│ ├── server.js # Express backend to route API calls
+│ └── .env # Environment variables (HF_TOKEN, PORT, etc.)
 │
 ├── src/
-│   ├── api/
-│   │   ├── fetchSales.js        # Fetch recent orders
-│   │   └── llmClient.js         # Handles LLM queries via backend
-│   │
-│   ├── utils/
-│   │   └── helperfunctions.js   # Core analytics helper functions
-│   │
-│   ├── components/
-│   │   ├── Header.jsx
-│   │   ├── MessageArea.jsx
-│   │   └── QuickQuestion.jsx
-│   │
-│   ├── pages/
-│   │   └── SalesAnalytics.jsx   # Main AI chat component
-│   │
-│   └── styles/
-│       └── chat.css
+│ ├── api/
+│ │ ├── fetchSales.js # Fetch recent orders
+│ │ └── llmClient.js # Handles LLM queries via backend
+│ │
+│ ├── utils/
+│ │ └── helperfunctions.js # Core analytics helper functions
+│ │
+│ ├── components/
+│ │ ├── Header.jsx
+│ │ ├── MessageArea.jsx
+│ │ └── QuickQuestion.jsx
+│ │
+│ ├── pages/
+│ │ └── SalesAnalytics.jsx # Main AI chat component
+│ │
+│ └── styles/
+│ └── chat.css
 │
 ├── package.json
 ├── README.md
 └── .env
 
----
-
 ## ⚙️ Tech Stack
 
 **Frontend:**
-- React 18 + Vite  
-- Lucide React Icons  
+
+- React 18 + Vite
+- Lucide React Icons
 - Modular components (Header, Messages, QuickQuestions)
 
 **Backend:**
-- Node.js + Express + CORS  
-- Environment config via dotenv  
-- Gemini 
 
-**AI:** 
+- Node.js + Express + CORS
+- Environment config via dotenv
+- Gemini
+
+**AI:**
+
 - Google Gemini
 
 ---
-
 
 🧠 Example Interaction
 
@@ -138,10 +138,7 @@ User:
 
 “Show me top 3 products by revenue?”
 
-Assistant (under the hood):
-	1.	LLM decides → use getTopProductsByRevenue(salesData, 3)
-	2.	Helper function runs locally → returns a sorted list of products with revenue totals.
-	3.	LLM rephrases results clearly.
+Assistant (under the hood): 1. LLM decides → use getTopProductsByRevenue(salesData, 3) 2. Helper function runs locally → returns a sorted list of products with revenue totals. 3. LLM rephrases results clearly.
 
 Response:
 
@@ -158,10 +155,7 @@ User:
 
 “How many orders did we get in the last 7 days?”
 
-Assistant (under the hood):
-	1.	LLM decides → use getOrderCount(salesData, 7)
-	2.	Helper function runs locally → returns order count data (only found for November 10, 2025).
-	3.	LLM rephrases the response in a user-friendly way.
+Assistant (under the hood): 1. LLM decides → use getOrderCount(salesData, 7) 2. Helper function runs locally → returns order count data (only found for November 10, 2025). 3. LLM rephrases the response in a user-friendly way.
 
 Response:
 
@@ -184,6 +178,7 @@ VITE_API_END=https://sandbox.mkonnekt.net/ch-portal/api/v1/orders/recent
 ## 🚀 How to Run Locally
 
 ### 1️⃣ Clone & Install
+
 ```bash
 git clone https://github.com/yourusername/SalesConnect.git
 cd SalesConnect
@@ -223,6 +218,7 @@ Current Issues
 
 Improvements
 	1.	Enhance the prompts to guide the LLM more effectively and ensure accurate intent recognition.
-	2.	Redefine and structure the helper functions clearly, with well-specified inputs and outputs, to support better LLM decision-making and 
+	2.	Redefine and structure the helper functions clearly, with well-specified inputs and outputs, to support better LLM decision-making and
 
 
+```
