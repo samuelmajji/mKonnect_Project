@@ -85,39 +85,39 @@ src/utils/helperfunctions.js
 ## 🧩 Project Structure
 
 MKONNECT_ASSIGNMENT
-	•	chat_app
-        •	public
-        •	src
-            •	api
-            •	assets
-            •	components
-            •	pages
-            •	styles
-            •	utils
-        •	.env
-        •	App.css
-        •	App.jsx
-        •	index.css
-        •	main.jsx
-        •	.gitignore
-        •	eslint.config.js
-        •	image.png
-        •	index.html
-        •	package-lock.json
-        •	package.json
-        •	postcss.config.js
-        •	README.md
-        •	tailwind.config.js
-        •	vite.config.js
-	•	server
-        •	node_modules
-        •	.env
-        •	.gitignore
-        •	gemini_test.js
-        •	package-lock.json
-        •	package.json
-        •	server.js
-    •	.env.example
+├── chat_app
+│   ├── public
+│   ├── src
+│   │   ├── api
+│   │   ├── assets
+│   │   ├── components
+│   │   ├── pages
+│   │   ├── styles
+│   │   └── utils
+│   ├── .env
+│   ├── App.css
+│   ├── App.jsx
+│   ├── index.css
+│   ├── main.jsx
+│   ├── .gitignore
+│   ├── eslint.config.js
+│   ├── image.png
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── README.md
+│   ├── tailwind.config.js
+│   └── vite.config.js
+└── server
+├── node_modules
+├── .env
+├── .gitignore
+├── gemini_test.js
+├── package-lock.json
+├── package.json
+├── server.js
+└── .env.example
 
 ## ⚙️ Tech Stack
 
