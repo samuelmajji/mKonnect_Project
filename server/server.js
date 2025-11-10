@@ -45,12 +45,6 @@ app.post("/api/query-llm", async (req, res) => {
               parts: [{ text: prompt }],
             },
           ],
-          generationConfig: {
-            temperature: 0.7,
-            topP: 0.95,
-            topK: 64,
-            maxOutputTokens: maxTokens,
-          },
         }),
       }
     );
