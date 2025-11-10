@@ -194,7 +194,7 @@ npm install
 2️⃣ Run Backend
 cd server
 npm install
-node server.js
+nodemon server.js 
 
 3️⃣ Run Frontend
 cd ..
