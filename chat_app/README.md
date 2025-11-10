@@ -84,33 +84,40 @@ src/utils/helperfunctions.js
 
 ## 🧩 Project Structure
 
-SalesConnect/
-├── server/
-│ ├── server.js # Express backend to route API calls
-│ └── .env # Environment variables (HF_TOKEN, PORT, etc.)
-│
-├── src/
-│ ├── api/
-│ │ ├── fetchSales.js # Fetch recent orders
-│ │ └── llmClient.js # Handles LLM queries via backend
-│ │
-│ ├── utils/
-│ │ └── helperfunctions.js # Core analytics helper functions
-│ │
-│ ├── components/
-│ │ ├── Header.jsx
-│ │ ├── MessageArea.jsx
-│ │ └── QuickQuestion.jsx
-│ │
-│ ├── pages/
-│ │ └── SalesAnalytics.jsx # Main AI chat component
-│ │
-│ └── styles/
-│ └── chat.css
-│
-├── package.json
-├── README.md
-└── .env
+MKONNECT_ASSIGNMENT
+	•	chat_app
+        •	public
+        •	src
+            •	api
+            •	assets
+            •	components
+            •	pages
+            •	styles
+            •	utils
+        •	.env
+        •	App.css
+        •	App.jsx
+        •	index.css
+        •	main.jsx
+        •	.gitignore
+        •	eslint.config.js
+        •	image.png
+        •	index.html
+        •	package-lock.json
+        •	package.json
+        •	postcss.config.js
+        •	README.md
+        •	tailwind.config.js
+        •	vite.config.js
+	•	server
+        •	node_modules
+        •	.env
+        •	.gitignore
+        •	gemini_test.js
+        •	package-lock.json
+        •	package.json
+        •	server.js
+    •	.env.example
 
 ## ⚙️ Tech Stack
 
